@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SpendWise</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07090a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f4f6ef;--card:#fff;--fg:#0b0d0a;--mute:#6b7168;--line:#e3e7da;--acc:#d2f855;--on:#000;--txt:#5a7a00;--bad:#e5322d;--warn:#e69a00;--c1:#d2f855;--c2:#0a0a0a;--c3:#7a9b00;--c4:#9a9d98;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -281,5 +285,6 @@ setInterval(()=>{const n=S.notif;if(!n.on)return;const d=new Date(),t=ymd(d),hm=
 theme();render();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 try{if(!localStorage.getItem(KEY))idb(db=>{const g=db.transaction("s").objectStore("s").get("data");g.onsuccess=()=>{if(g.result){parseImport(g.result);if(IMP){S=IMP;IMP=null;buildCats();theme();save();render();toast("Your saved data was restored ✓")}}}})}catch(e){}
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
