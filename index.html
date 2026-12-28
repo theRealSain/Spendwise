@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -89,11 +90,11 @@ function cleanName(s){return(s||"").replace(/[<>&"'`\\]/g,"").trim().slice(0,14)
 function cleanEmoji(s,d){const e=Array.from((s||"").trim())[0];return e&&e.charCodeAt(0)>127?e:d}
 function catForm(){return`<div class="row" style="gap:8px"><input id="nce" maxlength="8" placeholder="🏷️" style="width:64px;flex:none;text-align:center" aria-label="Emoji"><input id="ncn" maxlength="14" placeholder="Category name"><button class="btn" style="width:auto;padding:12px 16px" data-a="addcat">Add</button></div>`}
 const KEY="spendwise-v1";
-let S={sym:"₹",v:0,name:"",exAcct:"p",carry:{},open:{salary:0,personal:0},xf:[],sv:[],autoDay:null,cats:null,notif:{on:false,time:"20:00",last:""},salary:0,pct:20,lim:{day:0,Petrol:0,Food:0,Snacks:0,Other:0},tx:[],theme:"auto"};
+let S={sym:"₹",v:0,name:"",save:null,exAcct:"p",carry:{},open:{salary:0,personal:0},xf:[],sv:[],autoDay:null,cats:null,notif:{on:false,time:"20:00",last:""},salary:0,pct:20,lim:{day:0,Petrol:0,Food:0,Snacks:0,Other:0},tx:[],theme:"auto"};
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S={...S,...o,lim:{...S.lim,...(o.lim||{})},notif:{...S.notif,...(o.notif||{})}}}}catch(e){try{localStorage.setItem(KEY+"-corrupt",localStorage.getItem(KEY))}catch(x){}}
 if(S.v<2){S.sym="₹";S.v=2}
 if(!Array.isArray(S.cats)||!S.cats.length){S.cats=DEF.map(c=>({...c}));(Array.isArray(S.custom)?S.custom:[]).forEach(c=>S.cats.push({n:c.n,e:c.e,k:nextK()}))}
-delete S.custom;buildCats();if(S.autoDay===null)S.autoDay=!(S.lim.day>0);
+delete S.custom;buildCats();if(S.autoDay===null)S.autoDay=!(S.lim.day>0);if(S.save===null)S.save=Math.round(S.salary*S.pct)/100;
 let tab="home",A={k:"e",c:"Food"},R=14,U=null,tt,rs=0,E=null,ALL=0,DC="",EC="",IMP=null,SE=null,XK="t",CM="";
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}idbPut(JSON.stringify(backupData("","")))};
@@ -107,10 +108,10 @@ const pc=(a,b)=>b>0?a/b*100:0;
 const bar=p=>`<div class="bar"><i class="${p>100?"over":p>85?"warn":""}" style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`;
 function theme(){document.documentElement.dataset.theme=S.theme==="auto"?"":S.theme}
 function dim(){const n=new Date();return new Date(n.getFullYear(),n.getMonth()+1,0).getDate()}
-function limFor(k){if(!S.autoDay)return S.lim.day||0;const mk=k.slice(0,7),y=+k.slice(0,4),mo=+k.slice(5,7),d=+k.slice(8),dm=new Date(y,mo,0).getDate(),mt=S.tx.filter(x=>x.d.slice(0,7)===mk),inc=S.salary+sum(mt.filter(x=>x.k==="i")),sp=inc-inc*S.pct/100+(S.carry[mk]||0);if(sp<=0)return 0;return Math.max(0,Math.floor((sp-sum(mt.filter(x=>x.k==="e"&&x.d<k)))/(dm-d+1)))}
+function limFor(k){if(!S.autoDay)return S.lim.day||0;const mk=k.slice(0,7),y=+k.slice(0,4),mo=+k.slice(5,7),d=+k.slice(8),dm=new Date(y,mo,0).getDate(),mt=S.tx.filter(x=>x.d.slice(0,7)===mk),inc=S.salary+sum(mt.filter(x=>x.k==="i")),sp=inc-S.save+(S.carry[mk]||0);if(sp<=0)return 0;return Math.max(0,Math.floor((sp-sum(mt.filter(x=>x.k==="e"&&x.d<k)))/(dm-d+1)))}
 function dayLim(){return limFor(ymd(new Date()))}
 function calc(){const t=ymd(new Date()),mk=t.slice(0,7),mt=S.tx.filter(x=>x.d.slice(0,7)===mk);
-const ex=mt.filter(x=>x.k==="e"),inc=mt.filter(x=>x.k==="i"),extra=sum(inc),income=S.salary+extra,spent=sum(ex),target=income*S.pct/100,carry=S.carry[mk]||0,spendable=income-target+carry;
+const ex=mt.filter(x=>x.k==="e"),inc=mt.filter(x=>x.k==="i"),extra=sum(inc),income=S.salary+extra,spent=sum(ex),target=S.save,carry=S.carry[mk]||0,spendable=income-target+carry;
 const cat={};CATS.forEach(c=>cat[c.n]=sum(ex.filter(x=>x.c===c.n)));
 return{t,ex,inc,extra,income,spent,target,spendable,carry,left:spendable-spent,cat,today:sum(ex.filter(x=>x.d===t))}}
 function persona(m){const n=m.ex.length,day=new Date().getDate(),freq=n/day,avg=n?m.spent/n:0,used=pc(m.spent,m.spendable)/100;
@@ -159,9 +160,9 @@ return`${sub([["daily","Daily"],["charts","Charts"]])}<h1>Charts</h1><p class="s
 function budget(){const m=calc();
 return`${sub([["budget","Budget"],["me","Profile"]])}<h1>Budget</h1><p class="sub">Set your income, savings and limits.</p>
 <div class="card"><label style="margin-top:0">Monthly salary</label><input data-f="salary" type="number" inputmode="decimal" min="0" value="${S.salary||""}" placeholder="0">
-<label>Savings percentage (%)</label><input id="pctn" data-f="pct" type="number" inputmode="decimal" min="0" max="100" step="any" value="${Math.round(S.pct*100)/100}" placeholder="0">
+<label>Savings percentage (%)</label><input id="pctn" data-f="pct" type="number" inputmode="decimal" min="0" max="100" step="any" value="${S.salary>0?Math.round(S.save/S.salary*10000)/100:""}" placeholder="0">
 <label>Savings amount per month (${S.sym})</label><input id="pcta" data-f="amt" type="number" inputmode="decimal" min="0" step="any" value="${m.target>0?Math.round(m.target*100)/100:""}" placeholder="0">
-<div class="mut" style="margin-top:6px">Type either one and the other updates automatically, based on this month’s income of ${fmt(m.income)}.</div>
+<div class="mut" style="margin-top:6px">Type either one and the other updates automatically, based on your salary of ${fmt(S.salary)}. Extra earnings never change this amount.</div>
 <div class="mut" style="margin-top:8px">Extra earnings this month: ${fmt(m.extra)} (added from the Add tab)</div></div>
 <h2>Categories</h2><div class="card"><div class="mut" style="margin-bottom:10px">Add, rename or delete any category.</div>${catForm()}${S.cats.map(c=>EC===c.n?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><div class="row" style="gap:8px"><input id="ece" maxlength="8" value="${c.e}" style="width:64px;flex:none;text-align:center" aria-label="Emoji"><input id="ecn" maxlength="14" value="${c.n}" aria-label="Category name"></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-a="savecat" data-v="${c.n}">Save</button><button class="btn ghost" data-a="cancelcat">Cancel</button></div></div>`:`<div class="row" style="margin-top:12px"><span>${c.e} ${c.n}</span><span><button class="x" style="font-size:13px;font-weight:600" data-a="editcat" data-v="${c.n}">Edit</button><button class="x" style="font-size:13px;font-weight:600" data-a="delcat" data-v="${c.n}">${DC===c.n?"Tap again to delete":"Delete"}</button></span></div>`).join("")}</div>
 <h2>Spending limits</h2>
@@ -190,7 +191,7 @@ return`${sub([["daily","Daily"],["charts","Charts"]])}<h1>Daily spending</h1><p 
 ${has?`<div class="card"><span class="mut">Each day’s limit = what’s left of your spendable amount ÷ days remaining. Spend less today and tomorrow’s limit grows.</span></div>`:""}
 ${has?`<div class="card"><b>Range labels</b><span class="mut"> · for today’s limit</span>${[["n","No spend",fmt(0)],["g","Low","up to "+fmt(L*.5)],["o","On track",fmt(L*.5)+" – "+fmt(L*.85)],["w","Near limit",fmt(L*.85)+" – "+fmt(L)],["r","Over limit","above "+fmt(L)]].map(r=>`<div class="row" style="margin-top:10px"><span class="chp ${r[0]}">${r[1]}</span><span class="mut">${r[2]}</span></div>`).join("")}</div>`:""}
 <h2>Day by day</h2><div class="card">${days.map(x=>{const b=has?band(x.v,x.L):null;return`<div style="padding:11px 0;border-bottom:1px solid var(--line)"><div class="row"><b>${x.w} ${x.d}${x.d===td?" · Today":""}</b><span>${b?`<span class="chp ${b[1]}">${b[0]}</span> `:""}<b>${fmt(x.v)}</b></span></div>${has?`${x.L>0?bar(pc(x.v,x.L)):x.v>0?bar(101):""}<div class="mut">Limit ${fmt(x.L)} · ${x.v>x.L?"over by "+fmt(x.v-x.L):fmt(x.L-x.v)+" left"}</div>`:""}</div>`}).join("")}</div>`}
-function backupData(from,to){return{app:"SpendWise",format:1,exported:new Date().toISOString(),range:{from:from||null,to:to||null},data:{exAcct:S.exAcct,carry:S.carry,open:S.open,xf:S.xf,sv:S.sv,sym:S.sym,name:S.name,salary:S.salary,pct:S.pct,lim:S.lim,autoDay:S.autoDay,theme:S.theme,notif:{on:S.notif.on,time:S.notif.time},cats:S.cats,tx:S.tx.filter(x=>(!from||x.d>=from)&&(!to||x.d<=to))}}}
+function backupData(from,to){return{app:"SpendWise",format:1,exported:new Date().toISOString(),range:{from:from||null,to:to||null},data:{save:S.save,exAcct:S.exAcct,carry:S.carry,open:S.open,xf:S.xf,sv:S.sv,sym:S.sym,name:S.name,salary:S.salary,pct:S.pct,lim:S.lim,autoDay:S.autoDay,theme:S.theme,notif:{on:S.notif.on,time:S.notif.time},cats:S.cats,tx:S.tx.filter(x=>(!from||x.d>=from)&&(!to||x.d<=to))}}}
 function parseImport(t){let o;try{o=JSON.parse(t)}catch(e){toast("That isn’t a valid backup");return}
 const d=o&&o.app==="SpendWise"&&o.data;if(!d||!Array.isArray(d.tx)){toast("That isn’t a SpendWise backup");return}
 const str=v=>typeof v==="string"?v:"",n={v:2,sym:["₹","$","€","£","¥","₦","R$"].includes(d.sym)?d.sym:"₹",name:str(d.name).trim().slice(0,20),salary:Math.min(1e12,Math.max(0,+d.salary||0)),pct:Math.min(100,Math.max(0,+d.pct||0)),autoDay:typeof d.autoDay==="boolean"?d.autoDay:true,theme:["auto","light","dark"].includes(d.theme)?d.theme:"auto",notif:{on:!!(d.notif&&d.notif.on),time:/^\d\d:\d\d$/.test(d.notif&&d.notif.time)?d.notif.time:"20:00",last:""},lim:{day:0,Petrol:0,Food:0,Snacks:0,Other:0},cats:[],tx:[],open:{salary:Math.max(0,+(d.open&&d.open.salary)||0),personal:+(d.open&&d.open.personal)||0},xf:[],sv:[],carry:{},exAcct:d.exAcct==="s"?"s":"p"};
@@ -205,7 +206,7 @@ n.cats.forEach(c=>{if(c.k<0){const u=n.cats.map(y=>y.k);let k=0;while(u.includes
 (Array.isArray(d.xf)?d.xf:[]).forEach((x,i)=>{if(x&&(x.k==="c"||x.k==="t")&&+x.a>0&&/^\d{4}-\d{2}-\d{2}$/.test(str(x.d)))n.xf.push({id:Date.now()+i+500000,k:x.k,a:Math.round(+x.a*100)/100,d:x.d,note:str(x.note).slice(0,40)})});
 (Array.isArray(d.sv)?d.sv:[]).forEach((x,i)=>{const m=x&&str(x.m).trim().slice(0,14);if(m&&isFinite(+x.a))n.sv.push({id:Date.now()+i+900000,m,a:Math.round(+x.a*100)/100})});
 if(d.carry&&typeof d.carry==="object")Object.keys(d.carry).forEach(k=>{const v=+d.carry[k];if(/^\d{4}-\d{2}$/.test(k)&&isFinite(v)&&v>0)n.carry[k]=Math.round(v*100)/100});
-IMP=n;render()}
+n.save=d.save!==undefined?Math.max(0,+d.save||0):Math.round(n.salary*n.pct)/100;IMP=n;render()}
 document.addEventListener("change",e=>{if(e.target.id!=="impf")return;const f=e.target.files[0];if(!f)return;if(f.size>5e6){toast("That file is too large");return}const r=new FileReader();r.onload=()=>parseImport(String(r.result));r.onerror=()=>toast("Couldn’t read that file");r.readAsText(f)});
 function sub(it){return`<div class="pills">${it.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>`}
 function bal(){const ex=sum(S.tx.filter(x=>x.k==="e")),inc=sum(S.tx.filter(x=>x.k==="i"&&x.ac!=="s")),incS=sum(S.tx.filter(x=>x.k==="i"&&x.ac==="s")),cr=sum(S.xf.filter(x=>x.k==="c")),tr=sum(S.xf.filter(x=>x.k==="t"));return{sal:S.open.salary+cr+incS-tr,per:S.open.personal+tr+inc-ex}}
@@ -292,10 +293,10 @@ else if(a==="range"){R=+v;render()}
 else if(a==="theme"){S.theme=v;save();theme();render()}
 else if(a==="notif"){if(S.notif.on){S.notif.on=false;save();render()}else{S.notif.on=true;save();render();try{Notification.requestPermission().then(p=>{if(p!=="granted")toast("System alerts are blocked. In-app alerts stay on.")})}catch(x){toast("In-app alerts are on.")}}}
 else if(a==="ntest"){notify("SpendWise","This is a test notification 🔔")}
-else if(a==="reset"){if(rs){S={...S,salary:0,pct:20,lim:{day:0,Petrol:0,Food:0,Snacks:0,Other:0},tx:[],open:{salary:0,personal:0},xf:[],sv:[],carry:{},cats:DEF.map(c=>({...c}))};buildCats();A.c="Food";rs=0;save();render();toast("All data erased")}else{rs=1;render();setTimeout(()=>{rs=0;if(tab==="me")render()},4000)}}});
-document.addEventListener("input",e=>{const f=e.target.dataset.f;if(f!=="pct"&&f!=="amt")return;const inc=calc().income,x=parseFloat(e.target.value)||0;if(f==="pct")$("pcta").value=x>0?Math.round(inc*Math.min(100,x))/100:"";else $("pctn").value=inc>0&&x>0?Math.round(Math.min(100,x/inc*100)*100)/100:""});
+else if(a==="reset"){if(rs){S={...S,salary:0,pct:20,save:0,lim:{day:0,Petrol:0,Food:0,Snacks:0,Other:0},tx:[],open:{salary:0,personal:0},xf:[],sv:[],carry:{},cats:DEF.map(c=>({...c}))};buildCats();A.c="Food";rs=0;save();render();toast("All data erased")}else{rs=1;render();setTimeout(()=>{rs=0;if(tab==="me")render()},4000)}}});
+document.addEventListener("input",e=>{const f=e.target.dataset.f;if(f!=="pct"&&f!=="amt")return;const inc=S.salary,x=parseFloat(e.target.value)||0;if(f==="pct")$("pcta").value=x>0?Math.round(inc*Math.min(100,x))/100:"";else $("pctn").value=inc>0&&x>0?Math.round(Math.min(100,x/inc*100)*100)/100:""});
 document.addEventListener("change",e=>{const f=e.target.dataset.f;if(!f)return;const v=e.target.value;
-if(f==="salary")S.salary=Math.max(0,parseFloat(v)||0);else if(f==="pct")S.pct=Math.min(100,Math.max(0,Math.round((parseFloat(v)||0)*100)/100));else if(f==="amt"){const inc=calc().income;S.pct=inc>0?Math.min(100,Math.max(0,Math.round((parseFloat(v)||0)/inc*1e8)/1e6)):0}else if(f==="sym")S.sym=v;else if(f==="name")S.name=v.trim();else if(f==="open:salary")S.open.salary=Math.max(0,parseFloat(v)||0);else if(f==="open:personal")S.open.personal=parseFloat(v)||0;else if(f==="cm")CM=v||"";else if(f==="carry"){const k=CM||ymd(new Date()).slice(0,7),c2=Math.max(0,parseFloat(v)||0);if(c2>0)S.carry[k]=c2;else delete S.carry[k]}else if(f==="ntime")S.notif.time=v||"20:00";else if(f.startsWith("lim:"))S.lim[f.slice(4)]=Math.max(0,parseFloat(v)||0);
+if(f==="salary"){S.salary=Math.max(0,parseFloat(v)||0);if(!S.save&&S.pct>0)S.save=Math.round(S.salary*S.pct)/100;S.pct=S.salary>0?Math.min(100,S.save/S.salary*100):0}else if(f==="pct"){const p=Math.min(100,Math.max(0,Math.round((parseFloat(v)||0)*100)/100));S.pct=p;S.save=Math.round(S.salary*p)/100}else if(f==="amt"){S.save=Math.max(0,Math.round((parseFloat(v)||0)*100)/100);S.pct=S.salary>0?Math.min(100,S.save/S.salary*100):0}else if(f==="sym")S.sym=v;else if(f==="name")S.name=v.trim();else if(f==="open:salary")S.open.salary=Math.max(0,parseFloat(v)||0);else if(f==="open:personal")S.open.personal=parseFloat(v)||0;else if(f==="cm")CM=v||"";else if(f==="carry"){const k=CM||ymd(new Date()).slice(0,7),c2=Math.max(0,parseFloat(v)||0);if(c2>0)S.carry[k]=c2;else delete S.carry[k]}else if(f==="ntime")S.notif.time=v||"20:00";else if(f.startsWith("lim:"))S.lim[f.slice(4)]=Math.max(0,parseFloat(v)||0);
 save();render()});
 function notify(t,b){toast(t+(b?": "+b:""));if(S.notif.on&&window.Notification&&Notification.permission==="granted"){try{new Notification(t,{body:b})}catch(e){}}}
 setInterval(()=>{const n=S.notif;if(!n.on)return;const d=new Date(),t=ymd(d),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");if(n.last===t||hm<n.time)return;n.last=t;save();notify("Daily check-in",S.tx.some(x=>x.k==="e"&&x.d===t)?"Nice tracking today. Review your budget.":"You haven’t logged any expenses today.")},30000);
